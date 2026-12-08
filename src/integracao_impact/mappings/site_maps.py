@@ -10,7 +10,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 SITE_CODE_MAPPING = {
-    "367": "3",  # Maia Serviços Médicos LTDA
+    "367": "102",  # Maia Serviços Médicos LTDA
 }
 
 
