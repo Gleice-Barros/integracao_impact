@@ -1,4 +1,4 @@
-# Integração REDCap → PoloTrial (IMPACT-T)
+# Integração REDCap → PoloTrial (IMPACT - T)
 
 Webhook que recebe o **Data Entry Trigger (DET)** do REDCap (projeto PID 74) e sincroniza
 voluntário, participante, visitas e datas de procedimentos no PoloTrial.
@@ -7,7 +7,7 @@ Arquitetura derivada de `integracao_imox` / `integracao_embrace`.
 ## Fluxo
 
 ```
-REDCap (salva formulário) ──DET──▶ ngrok ──▶ webhook.py ──▶ dispatch.py ──▶ handler da visita
+REDCap (salva formulário) ──DET──▶ HTTPS (Lightsail) ──▶ webhook.py ──▶ dispatch.py ──▶ handler da visita
                                                                 │
                                          visits_catalog.py (evento + instrumento → visita PoloTrial)
                                                                 │
@@ -15,7 +15,7 @@ REDCap (salva formulário) ──DET──▶ ngrok ──▶ webhook.py ──�
 ```
 
 1. O REDCap envia um POST por formulário salvo (`record`, `redcap_event_name`, `instrument`, `redcap_repeat_instance`).
-2. O webhook valida `token` e `project_id`, responde 200 na hora e processa em segundo plano.
+2. O webhook valida `project_id` (e `token`, se configurado), responde 200 na hora e processa em segundo plano.
 3. O `dispatch` escolhe o handler pelo catálogo; um lock por `record_id` evita duplicidades.
 4. O handler lê o evento via API do REDCap e grava no PoloTrial de forma **idempotente**
    (reprocessar o mesmo registro não duplica nada).
@@ -25,11 +25,11 @@ REDCap (salva formulário) ──DET──▶ ngrok ──▶ webhook.py ──�
 | Evento REDCap | Instrumento | Visita PoloTrial | Handler |
 |---|---|---|---|
 | `visita_1_arm_1` | qualquer | VS/V1 | `v1_screening` – cria voluntário + participante |
-| `visita_2_arm_1` | qualquer | VR/V2 - Baseline/Randomização | `v2_randomization` – + data de randomização |
+| `visita_2_arm_1` | qualquer | VR/V2 - Baseline / Randomização | `v2_randomization` – + data de randomização |
 | `visita_3_arm_1` / `visita_4_arm_1` | qualquer | V3 / VF/V4 | `generic` |
 | `pk_1/2/3/4/8/16/20_semana(s)_arm_1` | qualquer | N semanas após a inserção... | `generic` |
 | `eventos_nao_progra_arm_1` | `modulo_medico` | Não Programada | `repeatable` – uma visita por instância |
-| `eventos_nao_progra_arm_1` | `modulo_consulta_telefonica` | CT | `repeatable` – só se `mod_ct_rev_1 = Sim` |
+| `contato_telefonico_arm_1` | `modulo_consulta_telefonica` | CT | `repeatable` – só se `mod_ct_rev_1 = Sim` |
 | `pk_preinsercao`, `pk_t0`, `pk_12`, `pk_24` | — | — | ignorado (evento sem formulários) |
 
 Datas de visita: `mod_medico_dt_visita` (fallback `coordenacao_dt_visita`) nas visitas presenciais;
@@ -46,8 +46,8 @@ src/integracao_impact/
 ├── visits_catalog.py    # ← tabela evento/instrumento → visita (editar aqui)
 ├── sync_engine.py       # passos reutilizáveis
 ├── events/              # v1_screening, v2_randomization, generic_visit, repeatable_visit, status_update
-├── mappings/            # procedimentos, sexo, status
-├── config/config.py     # ← nomes de eventos, visitas, campos, centro, braços
+├── mappings/            # procedimentos, sexo, status, centros (site_maps.py)
+├── config/config.py     # ← nomes de eventos, visitas, campos, braços
 ├── polotrial_client.py / redcap_client.py
 docs/Impact_DataDictionary.csv   # codebook usado pelos testes
 tests/                           # fluxos com PoloTrial falso + validação do codebook + webhook
@@ -87,7 +87,7 @@ o teste `test_codebook.py` aponta qualquer campo usado pela integração que dei
 | `DET FAILED` / `CLI SYNC FAILED` | processamento interrompido (traceback logo abaixo) |
 | `UNMAPPED PROCEDURES` | procedimento do PoloTrial sem regra em `procedures_maps.py` |
 | `NOT SENT` | procedimento não enviado e o motivo (DEBUG; WARNING se há check sem data) |
-| `DEMOGRAPHICS MISSING` | V1 sem iniciais, nascimento ou sexo: voluntário ainda não criado |
+| `DEMOGRAPHICS MISSING` | V1 sem iniciais, nascimento ou sexo: voluntário ainda não criado (data de inclusão = `dados_pessoais_0`) |
 | `INVALID DATE` | data do REDCap em formato inesperado |
 | `PROTOCOL DEVIATION?` | data da visita/randomização sumiu do REDCap: **acionar o time de campo** |
 | `MANUAL CLEAR NEEDED` | REDCap diz não realizado e o PoloTrial tem data: avaliar com o Financeiro e apagar à mão |
@@ -96,6 +96,7 @@ o teste `test_codebook.py` aponta qualquer campo usado pela integração que dei
 | `INCLUSION DATE CHANGED` | data de inclusão corrigida no PoloTrial para igualar ao REDCap |
 | `VISIT NOT PERFORMED` | formulário Status da visita = Não: a visita não é marcada no PoloTrial |
 | `PERSON NAME MISMATCH` | executor sem nome idêntico em `/pessoas` |
+| `SITE NOT MAPPED` | DAG do record_id (ex.: `367` em `367-5`) sem centro em `mappings/site_maps.py` |
 | `NO DATA` | REDCap não devolveu nada para o registro/evento/instância |
 | `VOLUNTEER NAME MISMATCH` | a busca do PoloTrial só devolveu voluntários com outro nome |
 | `SUMMARY` | totais por visita: enviados, já com data, não enviados, sem regra |
@@ -103,35 +104,102 @@ o teste `test_codebook.py` aponta qualquer campo usado pela integração que dei
 O log registra nomes de campos e ids, não o conteúdo dos payloads. Exceções podem incluir a
 mensagem de erro devolvida pelo PoloTrial; trate os arquivos de log como confidenciais.
 
-## Deploy (servidor GoDaddy + ngrok)
+## Testes com ngrok (computador local, PoloTrial playground)
 
-Requer um servidor onde seja possível manter processos rodando (VPS / servidor dedicado com SSH).
-Hospedagem compartilhada (cPanel) não suporta uvicorn + ngrok permanentes.
+Na fase de testes o webhook roda no seu computador e o ngrok cria a URL pública para o REDCap.
 
-1. Copiar o projeto (sem `.venv` e sem `.env`), instalar `uv` e rodar `uv sync --no-dev`.
-2. Criar o `.env` no servidor (credenciais de **produção** + `WEBHOOK_TOKEN` novo).
-3. Serviço da aplicação (Linux, `/etc/systemd/system/impact-webhook.service`):
-   ```ini
-   [Service]
-   WorkingDirectory=/opt/integracao_impact
-   ExecStart=/root/.local/bin/uv run --no-dev python run_webhook.py --host 127.0.0.1 --port 8000
-   Restart=always
-   [Install]
-   WantedBy=multi-user.target
-   ```
-4. Túnel ngrok com **domínio fixo** (senão a URL muda a cada reinício e o DET do REDCap quebra):
-   `ngrok config add-authtoken <token>` e
-   `ngrok service install --config ~/.config/ngrok/ngrok.yml` com
-   ```yaml
-   tunnels:
-     impact:
-       proto: http
-       addr: 8000
-       domain: <seu-dominio>.ngrok-free.app
-   ```
-5. No REDCap: *Project Setup → Additional customizations → Data Entry Trigger*:
-   `https://<seu-dominio>.ngrok-free.app/redcap-impact-det?token=<WEBHOOK_TOKEN>`
-6. Conferir: `curl https://<seu-dominio>.ngrok-free.app/health` e acompanhar `logs/sync.log`.
+1. `.env` com as credenciais do **playground** da PoloTrial.
+2. Terminal 1: `uv run python run_webhook.py --port 8000`
+3. Terminal 2: `ngrok http 8000` → copie a URL `https://....ngrok-free.app`.
+   Com um domínio fixo do ngrok (`ngrok http --url=<dominio>.ngrok-free.app 8000`) a URL não muda entre sessões.
+4. REDCap: Data Entry Trigger = `https://<url-do-ngrok>/redcap-impact-det`.
+5. Conferir: `curl https://<url-do-ngrok>/health` e acompanhar `logs/sync.errors.log` / `logs/sync.log`.
+   O painel do ngrok (http://127.0.0.1:4040) mostra cada DET recebido.
+
+Cuidados:
+- Sem `WEBHOOK_TOKEN`, a URL do ngrok fica aberta para qualquer pessoa: mantenha o ngrok ligado só durante os testes.
+- O `data/state.db` local é só dos testes. **Não copie para a Lightsail**: na produção a integração começa com um banco vazio.
+- Ao terminar, volte o Data Entry Trigger do REDCap para a URL de produção (passo 5 do deploy).
+- O OneDrive pode travar arquivos em `logs/` e `data/` durante a sincronização; se aparecer erro de acesso, pause o OneDrive.
+
+## Deploy (AWS Lightsail + domínio na GoDaddy)
+
+```
+REDCap ──DET──▶ https://<subdominio>/redcap-impact-det
+                  │  DNS na GoDaddy: registro A → IP estático da Lightsail
+                  ▼
+        Lightsail: Caddy (HTTPS, portas 80/443) ──▶ webhook em 127.0.0.1:8000
+```
+
+Rode a integração em **um servidor só**: `data/state.db` liga cada instância do REDCap à sua visita
+no PoloTrial, e duas cópias ativas processariam os triggers em dobro.
+
+### 1. Lightsail
+1. Criar uma instância **Linux (Ubuntu LTS)**. O plano mais simples basta.
+2. *Networking* → criar um **IP estático** e associar à instância (sem ele o IP muda e o trigger quebra).
+3. *Networking* → firewall IPv4:
+
+   | Porta | Origem | Motivo |
+   |---|---|---|
+   | 22 (SSH) | só o seu IP | administração |
+   | 80 (HTTP) | qualquer | emissão/renovação do certificado HTTPS |
+   | 443 (HTTPS) | **só o IP do servidor do REDCap** (pedir à TI) | o trigger |
+
+   Sem `WEBHOOK_TOKEN`, a restrição da porta 443 é a proteção da URL. A porta 8000 não é aberta.
+
+### 2. GoDaddy (DNS)
+Criar o subdomínio (ex.: `integracao.<dominio>`) com registro **A** → IP estático da Lightsail.
+Conferir antes do passo 4: `nslookup integracao.<dominio>` deve devolver esse IP.
+
+### 3. Aplicação
+```bash
+sudo adduser --system --group --home /opt/integracao_impact impact
+sudo -u impact -H bash -lc 'curl -LsSf https://astral.sh/uv/install.sh | sh'
+# copiar o projeto para /opt/integracao_impact (sem .venv, .env, logs/ e data/)
+sudo -u impact -H bash -lc 'cd /opt/integracao_impact && ~/.local/bin/uv sync --no-dev'
+```
+Criar `/opt/integracao_impact/.env` com as credenciais de **produção**, `REDCAP_PROJECT_ID=74` e
+`STATE_DB_PATH=/opt/integracao_impact/data/state.db`, e proteger: `sudo chmod 600 .env`.
+
+Serviço `/etc/systemd/system/impact-webhook.service`:
+```ini
+[Unit]
+Description=Integracao IMPACT - T (REDCap DET -> PoloTrial)
+After=network-online.target
+
+[Service]
+User=impact
+WorkingDirectory=/opt/integracao_impact
+ExecStart=/opt/integracao_impact/.local/bin/uv run --no-dev python run_webhook.py --host 127.0.0.1 --port 8000
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now impact-webhook
+curl http://127.0.0.1:8000/health
+```
+
+### 4. HTTPS (Caddy)
+Instalar o Caddy ([instruções oficiais para Ubuntu](https://caddyserver.com/docs/install#debian-ubuntu-raspbian))
+e deixar `/etc/caddy/Caddyfile` assim:
+```
+integracao.<dominio> {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+`sudo systemctl reload caddy`. O certificado é emitido e renovado sozinho (precisa da porta 80 aberta).
+
+### 5. REDCap
+*Project Setup → Additional customizations → Data Entry Trigger*:
+`https://integracao.<dominio>/redcap-impact-det`
+
+### 6. Conferir e operar
+- `curl https://integracao.<dominio>/health` (de um IP liberado na 443).
+- Logs: `/opt/integracao_impact/logs/sync.errors.log` e `sync.log`; serviço: `journalctl -u impact-webhook -f`.
+- Backup: *snapshot* automático da instância na Lightsail (inclui `data/state.db`).
+- Atualizar o código: copiar os arquivos, `uv sync --no-dev` e `sudo systemctl restart impact-webhook`.
 
 ## Pendências de validação
 

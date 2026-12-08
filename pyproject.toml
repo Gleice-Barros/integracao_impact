@@ -1,7 +1,7 @@
 [project]
 name = "integracao-impact"
 version = "0.2.0"
-description = "REDCap DET webhook that syncs IMPACT-T study data to PoloTrial."
+description = "REDCap DET webhook that syncs IMPACT - T study data to PoloTrial."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

@@ -37,7 +37,7 @@ PROCEDURES_MAP: List[Dict[str, Any]] = [
     {
         "procedure_name": r"Dados\s+demogr[aá]ficos",
         "redcap_check_field": "dados_pessoais_1_1", # Iniciais
-        "redcap_date_field": "coordenacao_dt_visita"
+        "redcap_date_field": "dados_pessoais_0"     # Data da visita (demografia)
     },
 
     # ============ MEDICAÇÕES / ORIENTAÇÕES / RANDOMIZAÇÃO ============

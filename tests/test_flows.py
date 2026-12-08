@@ -29,7 +29,7 @@ def fast_agenda(monkeypatch):
 def run(redcap, polo, event, instrument="", repeat=None):
     return dispatch_event(
         record_id=REC, event_name=event, instrument=instrument, repeat_instance=repeat,
-        redcap=redcap, polotrial=polo, protocol_nickname="Impact-T",
+        redcap=redcap, polotrial=polo, protocol_nickname="IMPACT - T",
     )
 
 
@@ -154,6 +154,24 @@ def test_testosterone_is_read_in_every_visit(event, field, answer, expected):
     assert polo.procs_of(polo.visit_by_name(visit_names[event])["id"])[name] == expected
 
 
+def test_cli_show_payload_prints_body_without_calling_polotrial(monkeypatch, capsys):
+    from integracao_impact import cli
+
+    redcap = FakeRedcap({(REC, config.V1_EVENT_NAME): {**V1_PAYLOAD, "dados_pessoais_0": "2026-11-19"}})
+    monkeypatch.setattr(cli, "RedcapClient", lambda *a, **k: redcap)
+    monkeypatch.setattr(cli, "PoloTrialClient", lambda *a, **k: pytest.fail("PoloTrial must not be called"))
+    monkeypatch.setattr(cli, "load_dotenv", lambda **_: None)
+    monkeypatch.setattr(cli, "setup_logging", lambda **_: None)
+    for k, v in {"REDCAP_API_URL": "r", "REDCAP_API_KEY": "k", "POLOTRIAL_API_URL": "https://polo.test/api/",
+                 "POLOTRIAL_API_USERNAME": "u", "POLOTRIAL_API_PASSWORD": "p"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr("sys.argv", ["cli", "--record-id", REC, "--show-payload"])
+    cli.main()
+    out = capsys.readouterr().out
+    assert "POST https://polo.test/api/voluntarios" in out
+    assert '"data_inclusao": "2026-11-19"' in out and '"nome": "IMP-001"' in out
+
+
 def test_generic_visit_before_v1_fails_clearly():
     polo = FakePolotrial()
     redcap = FakeRedcap({(REC, config.V3_EVENT_NAME): {"mod_medico_dt_visita": "2027-01-10"}})
@@ -183,12 +201,12 @@ def test_vnp_creates_new_visit_and_links_procedures_then_reuses_it():
 
 
 def test_ct_requires_contact_done():
-    polo, redcap = _with_v1({(REC, config.NP_EVENT_NAME, "1"): {"mod_ct_dt_visita": "2027-03-03", "mod_ct_rev_1": "Não"}})
-    run(redcap, polo, config.NP_EVENT_NAME, "modulo_consulta_telefonica", "1")
+    polo, redcap = _with_v1({(REC, config.CT_EVENT_NAME, "1"): {"mod_ct_dt_visita": "2027-03-03", "mod_ct_rev_1": "Não"}})
+    run(redcap, polo, config.CT_EVENT_NAME, "modulo_consulta_telefonica", "1")
     assert not [v for v in polo.visits.values() if v["nome_tarefa"] == config.CT_POLOTRIAL_EVENT_NAME]
 
-    redcap.data[(REC, config.NP_EVENT_NAME, "1")]["mod_ct_rev_1"] = "Sim"
-    run(redcap, polo, config.NP_EVENT_NAME, "modulo_consulta_telefonica", "1")
+    redcap.data[(REC, config.CT_EVENT_NAME, "1")]["mod_ct_rev_1"] = "Sim"
+    run(redcap, polo, config.CT_EVENT_NAME, "modulo_consulta_telefonica", "1")
     ct = [v for v in polo.visits.values() if v["nome_tarefa"] == config.CT_POLOTRIAL_EVENT_NAME]
     assert len(ct) == 1 and ct[0]["data_realizada"] == "2027-03-03"
 

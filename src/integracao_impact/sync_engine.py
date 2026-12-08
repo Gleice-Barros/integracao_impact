@@ -15,6 +15,7 @@ import pandas as pd
 
 from integracao_impact import state_store
 from integracao_impact.config import config
+from integracao_impact.mappings.site_maps import site_code_for
 from integracao_impact.polotrial_client import PoloTrialClient
 from integracao_impact.utils import evaluate_rule, is_negative, to_iso_date
 
@@ -24,8 +25,8 @@ logger = logging.getLogger(__name__)
 # -----------------------------------------------------------------------------
 # Participante
 # -----------------------------------------------------------------------------
-def get_protocol_id(polotrial: PoloTrialClient, protocol_nickname: str) -> int:
-    site_code = config.POLOTRIAL_SITE_CODE
+def get_protocol_id(polotrial: PoloTrialClient, protocol_nickname: str, record_id: str) -> int:
+    site_code = site_code_for(record_id)
     protocol = polotrial.get_protocol(co_centro=site_code, apelido_protocolo=protocol_nickname)
     if not protocol:
         raise RuntimeError(f"Protocol {protocol_nickname!r} not found for site {site_code!r}")
@@ -48,7 +49,7 @@ def get_participant_info(
             f"Volunteer not found in PoloTrial for record_id={record_id}. Was V1 synced?"
         )
     co_voluntario = int(volunteer["id"])
-    co_protocolo = get_protocol_id(polotrial, protocol_nickname)
+    co_protocolo = get_protocol_id(polotrial, protocol_nickname, record_id)
 
     participant = polotrial.find_participant(co_voluntario=co_voluntario, co_protocolo=co_protocolo)
     if not participant:
@@ -174,7 +175,7 @@ def alert_if_visit_done(
     if not volunteer:
         return
     participant = polotrial.find_participant(
-        co_voluntario=int(volunteer["id"]), co_protocolo=get_protocol_id(polotrial, protocol_nickname)
+        co_voluntario=int(volunteer["id"]), co_protocolo=get_protocol_id(polotrial, protocol_nickname, record_id)
     )
     if not participant:
         return

@@ -80,3 +80,24 @@ def test_http_log_has_field_names_but_no_values(caplog, monkeypatch, status, lev
     rec = next(r for r in caplog.records if "/voluntarios/1" in r.getMessage())
     assert rec.levelno == level and "iniciais" in rec.getMessage()
     assert "SEGREDO" not in caplog.text
+
+
+@pytest.mark.parametrize("second_status,error_logged", [(200, False), (401, True)])
+def test_expired_session_is_not_an_error_unless_login_fails(caplog, monkeypatch, second_status, error_logged):
+    caplog.set_level(logging.DEBUG)
+    client = PoloTrialClient("https://polo.test/api", "u", "p")
+    client._authed = True
+    logins = []
+    monkeypatch.setattr(client, "_login", lambda: logins.append(1))
+    statuses = iter([401, second_status])
+
+    def fake_request(*a, **k):
+        response = requests.Response()
+        response.status_code = next(statuses)
+        return response
+
+    monkeypatch.setattr(client.session, "request", fake_request)
+    assert client._requests("GET", "/voluntarios", params={"nome": "x"}).status_code == second_status
+    assert logins == [1]
+    assert any(r.levelno >= logging.ERROR for r in caplog.records) == error_logged
+    assert "session expired" in caplog.text

@@ -46,7 +46,7 @@ def _used_fields():
             fields.update([executor["field"], executor["date_field"]])
     fields.update(f for f in [config.PARTICIPANT_STATUS] if f)
     fields.update([config.INICIAIS, config.DT_NASCIMENTO, config.GENERO,
-                   config.RANDOMIZACAO, config.DT_RANDOMIZACAO])
+                   config.RANDOMIZACAO, config.DT_INCLUSAO, config.DT_RANDOMIZACAO])
     return sorted(fields)
 
 

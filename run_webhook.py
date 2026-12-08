@@ -12,7 +12,7 @@ def main():
     parser.add_argument(
         "--host", 
         default="127.0.0.1",
-        help="Bind host (default: 127.0.0.1; ngrok connects locally)" 
+        help="Bind host (default: 127.0.0.1; the HTTPS proxy connects locally)" 
     )
     parser.add_argument(
         "--port",

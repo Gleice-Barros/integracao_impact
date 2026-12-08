@@ -62,7 +62,7 @@ class FakePolotrial:
 
     # protocolo / braços
     def get_protocol(self, *, co_centro, apelido_protocolo):
-        return {"id": 42} if co_centro == config.POLOTRIAL_SITE_CODE else None
+        return {"id": 42} if co_centro == "3" else None
 
     def list_arms(self, co_protocolo):
         return list(self.arms)

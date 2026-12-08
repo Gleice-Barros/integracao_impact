@@ -92,17 +92,20 @@ class PoloTrialClient:
             self._login()
             
         url = urljoin(self.base_url, path.lstrip("/"))
-        polotrial_response = self._send(method, path, url, params, json)
-        
+        polotrial_response = self._send(method, path, url, params, json, will_retry_auth=True)
+
         if polotrial_response.status_code in (401, 403):
-            logger.warning("Polotrial: auth failed (%s). Retrying login once...", polotrial_response.status_code)
+            # Sessão expirada (acontece após alguns minutos sem uso): novo login e repete a chamada
+            logger.info("Polotrial: session expired (HTTP %s); logging in again", polotrial_response.status_code)
             self._authed=False
             self._login()
             polotrial_response = self._send(method, path, url, params, json)
-        
+
         return polotrial_response
 
-    def _send(self, method: str, path: str, url: str, params, json) -> requests.Response:
+    def _send(
+        self, method: str, path: str, url: str, params, json, will_retry_auth: bool = False
+    ) -> requests.Response:
         """Send one request and log method, path, status, time and field names (never values)."""
         started = time.monotonic()
         try:
@@ -116,7 +119,9 @@ class PoloTrialClient:
 
         elapsed = time.monotonic() - started
         fields = sorted({**(params or {}), **(json or {})})
-        if response.status_code >= 400:
+        if will_retry_auth and response.status_code in (401, 403):
+            level = logging.DEBUG  # tratado em _requests com novo login; erro só se persistir
+        elif response.status_code >= 400:
             level = logging.ERROR
         elif elapsed > SLOW_REQUEST_S:
             level = logging.WARNING

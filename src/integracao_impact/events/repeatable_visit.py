@@ -1,5 +1,5 @@
 """
-Visitas que podem ocorrer várias vezes (Não Programada, CT) no evento eventos_nao_progra_arm_1.
+Visitas que podem ocorrer várias vezes (Não Programada, CT) nos eventos eventos_nao_progra_arm_1 e contato_telefonico_arm_1.
 
 Uma instância REDCap = uma visita PoloTrial, mesmo que duas caiam na mesma data.
 O vínculo fica em state_store; mudar a data no REDCap corrige a mesma visita. Sem vínculo:

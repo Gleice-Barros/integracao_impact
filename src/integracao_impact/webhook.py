@@ -2,7 +2,7 @@
 Webhook FastAPI que recebe o Data Entry Trigger (DET) do REDCap.
 
 URL a configurar no REDCap (Project Setup > Additional customizations > Data Entry Trigger):
-    https://<dominio-ngrok>/redcap-impact-det?token=<WEBHOOK_TOKEN>
+    https://<subdominio>/redcap-impact-det   (com WEBHOOK_TOKEN: acrescente ?token=<WEBHOOK_TOKEN>)
 """
 from __future__ import annotations
 
@@ -40,14 +40,14 @@ async def lifespan(app: FastAPI):
         _settings.polotrial_api_url, _settings.polotrial_username, _settings.polotrial_password
     )
     if not _settings.webhook_token:
-        logger.warning("WEBHOOK_TOKEN not set: the DET endpoint accepts requests from anyone!")
+        logger.warning("WEBHOOK_TOKEN not set: the DET endpoint must be restricted by the server firewall (port 443 for REDCap only)")
     logger.info("Webhook started for protocol %s", _settings.protocol_nickname)
     yield
     logger.info("Webhook stopped")
 
 
 app = FastAPI(
-    title="IMPACT-T integration - REDCap DET -> PoloTrial",
+    title="IMPACT - T integration - REDCap DET -> PoloTrial",
     version=__version__,
     lifespan=lifespan,
 )

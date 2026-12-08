@@ -73,7 +73,9 @@ VISITS_CATALOG: List[VisitConfig] = [
     VisitConfig(c.NP_EVENT_NAME, c.VNP_POLOTRIAL_EVENT_NAME, HANDLER_REPEATABLE,
                 ["mod_medico_dt_visita"], instrument=c.INSTRUMENT_MEDICO,
                 executor_configs=(CONSULTA_EXECUTOR,)),
-    VisitConfig(c.NP_EVENT_NAME, c.CT_POLOTRIAL_EVENT_NAME, HANDLER_REPEATABLE,
+
+    # --- Contato telefônico: evento próprio, repetível ---
+    VisitConfig(c.CT_EVENT_NAME, c.CT_POLOTRIAL_EVENT_NAME, HANDLER_REPEATABLE,
                 ["mod_ct_dt_visita"], instrument=c.INSTRUMENT_CONSULTA_TELEFONICA,
                 required_field="mod_ct_rev_1", required_value="Sim"),
 ]

@@ -1,5 +1,5 @@
 """
-Configuração do estudo IMPACT-T (REDCap PID 74 -> PoloTrial).
+Configuração do estudo IMPACT - T (REDCap PID 74 -> PoloTrial).
 
 Fonte dos nomes REDCap: docs/Impact_DataDictionary.csv e "Impact _ REDCap.pdf"
 (grade evento x instrumento). Itens marcados com  # TODO(validar)  dependem
@@ -25,8 +25,9 @@ PK_W16_EVENT_NAME = "pk_16_semanas_arm_1"   # 683
 PK_W20_EVENT_NAME = "pk_20_semanas_arm_1"   # 684
 # PK_W24_EVENT_NAME = "pk_24_semanas_arm_1"   # 685 - sem instrumentos (coleta 24 sem. = V4)
 NP_EVENT_NAME = "eventos_nao_progra_arm_1"  # 686
+CT_EVENT_NAME = "contato_telefonico_arm_1"  # contato telefônico (evento próprio, repetível)
 
-# Instrumentos usados no roteamento do evento não programado
+# Instrumentos usados no roteamento do evento não programado e do contato telefônico
 INSTRUMENT_MEDICO = "modulo_medico"
 INSTRUMENT_CONSULTA_TELEFONICA = "modulo_consulta_telefonica"
 
@@ -34,16 +35,16 @@ INSTRUMENT_CONSULTA_TELEFONICA = "modulo_consulta_telefonica"
 # Visitas PoloTrial (campo nome_tarefa)
 # =============================================================================
 V1_POLOTRIAL_EVENT_NAME = "VS/V1"
-V2_POLOTRIAL_EVENT_NAME = "VR/V2 - Baseline/Randomização"
+V2_POLOTRIAL_EVENT_NAME = "VR/V2 - Baseline / Randomização"
 V3_POLOTRIAL_EVENT_NAME = "V3"
 V4_POLOTRIAL_EVENT_NAME = "VF/V4"
 W1_POLOTRIAL_EVENT_NAME = "1 Semana após a inserção do implante de testosterona"
-W2_POLOTRIAL_EVENT_NAME = "2 semanas após a inserção do implante de testosterona"
-W3_POLOTRIAL_EVENT_NAME = "3 semanas após a inserção do implante de testosterona"  # TODO(validar): nome na agenda
-W4_POLOTRIAL_EVENT_NAME = "4 semanas após a inserção do implante de testosterona"
-W8_POLOTRIAL_EVENT_NAME = "8 semanas após a inserção do implante de testosterona"
-W16_POLOTRIAL_EVENT_NAME = "16 semanas após a inserção do implante de testosterona"
-W20_POLOTRIAL_EVENT_NAME = "20 semanas após a inserção do implante de testosterona"
+W2_POLOTRIAL_EVENT_NAME = "2 Semanas após a inserção do implante de testosterona"
+W3_POLOTRIAL_EVENT_NAME = "3 Semanas após a inserção do implante de testosterona"
+W4_POLOTRIAL_EVENT_NAME = "4 Semanas após a inserção do implante de testosterona"
+W8_POLOTRIAL_EVENT_NAME = "8 Semanas após a inserção do implante de testosterona"
+W16_POLOTRIAL_EVENT_NAME = "16 Semanas após a inserção do implante de testosterona"
+W20_POLOTRIAL_EVENT_NAME = "20 Semanas após a inserção do implante de testosterona"
 VNP_POLOTRIAL_EVENT_NAME = "Não Programada"
 CT_POLOTRIAL_EVENT_NAME = "CT"
 
@@ -60,9 +61,7 @@ AGENDA_WAIT_INTERVAL_S = 5
 # =============================================================================
 # Centro / Protocolo / Braços PoloTrial
 # =============================================================================
-# Estudo de centro único: Maia Serviços Médicos LTDA (não há campo de centro no REDCap)
-POLOTRIAL_SITE_CODE = "102"  # confirmado
-
+# Centros: mappings/site_maps.py
 # Braço em que o participante é criado na V1
 SCREENING_ARM_NAME = "IMPACT-T Protocolo Emenda 1"
 
@@ -86,7 +85,8 @@ DT_NASCIMENTO = "dados_pessoais_4"
 GENERO = "dados_pessoais_5"
 PARTICIPANT_ID = "record_id"
 NUMERO_SCREENING = "record_id"
-# Data de inclusão = data da visita V1 (VISIT_DATE_FIELDS_MEDICO no evento V1)
+# Data de inclusão = "Data da visita" da demografia (V1); se vazia, a data da visita V1
+DT_INCLUSAO = "dados_pessoais_0"
 
 # Datas de visita (o primeiro campo preenchido é usado)
 VISIT_DATE_FIELDS_MEDICO = ["mod_medico_dt_visita", "coordenacao_dt_visita"]

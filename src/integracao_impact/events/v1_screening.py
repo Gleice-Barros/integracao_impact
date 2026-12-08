@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 
 from integracao_impact.config import config
 from integracao_impact.mappings.gender_maps import GENDER_MAPPING
+from integracao_impact.mappings.site_maps import site_code_for
 from integracao_impact.mappings.status_maps import STATUS_CODE_MAPPING
 from integracao_impact.polotrial_client import PoloTrialClient
 from integracao_impact.redcap_client import RedcapClient
@@ -48,10 +49,10 @@ def sync_v1_screening(
         return
 
     visit_date = first_filled(payload, visit_config.date_fields)
-    # Data de inclusão = data da V1 (demografia não tem campo de data)
-    inclusion_date = to_iso_date(visit_date)
+    # Data de inclusão = data da visita na demografia; se vazia, a data da visita V1
+    inclusion_date = to_iso_date(payload.get(config.DT_INCLUSAO)) or to_iso_date(visit_date)
     if not inclusion_date:
-        logger.info("%s: no visit date yet for record %s; skipping", label, record_id)
+        logger.info("%s: no demographics/visit date yet for record %s; skipping", label, record_id)
         alert_if_visit_done(
             record_id=record_id, polotrial=polotrial, protocol_nickname=protocol_nickname,
             nome_tarefa=visit_config.polotrial_visit_name, label=label,
@@ -64,7 +65,7 @@ def sync_v1_screening(
         return
 
     # 2. Protocolo e braço de triagem
-    co_protocolo = get_protocol_id(polotrial, protocol_nickname)
+    co_protocolo = get_protocol_id(polotrial, protocol_nickname, record_id)
     co_braco = _find_arm_id(polotrial, co_protocolo, config.SCREENING_ARM_NAME)
 
     # 3. Participante
@@ -134,15 +135,7 @@ def _ensure_volunteer(
         logger.warning("V1: DEMOGRAPHICS MISSING for record %s: %s", record_id, missing)
         return int(existing["id"]) if existing else None
 
-    volunteer_payload = {
-        "nome": record_id,
-        "iniciais": str(payload.get(config.INICIAIS) or "").strip(),
-        "data_nascimento": to_iso_date(payload.get(config.DT_NASCIMENTO)) or "",
-        "sexo": map_value(GENDER_MAPPING, payload.get(config.GENERO)),
-        "data_inclusao": inclusion_date,
-        "centro": config.POLOTRIAL_SITE_CODE,
-        "contatos": config.VOLUNTEER_PLACEHOLDER_CONTACT,
-    }
+    volunteer_payload = build_volunteer_payload(record_id, payload, inclusion_date)
     if not volunteer_payload["sexo"]:
         logger.warning("V1: unmapped volunteer field 'sexo' for record %s", record_id)
 
@@ -153,6 +146,27 @@ def _ensure_volunteer(
     created = polotrial.create_volunteer(volunteer_payload)
     logger.info("V1: volunteer created for record %s -> id=%s", record_id, created["id"])
     return int(created["id"])
+
+
+def build_volunteer_payload(record_id: str, payload: Dict[str, Any], inclusion_date: str) -> Dict[str, Any]:
+    """Corpo do POST /voluntarios (usado pela sincronização e pelo --show-payload da CLI)."""
+    return {
+        "nome": record_id,
+        "iniciais": str(payload.get(config.INICIAIS) or "").strip(),
+        "data_nascimento": to_iso_date(payload.get(config.DT_NASCIMENTO)) or "",
+        "sexo": map_value(GENDER_MAPPING, payload.get(config.GENERO)),
+        "data_inclusao": inclusion_date,
+        "centro": site_code_for(record_id),
+        "contatos": config.VOLUNTEER_PLACEHOLDER_CONTACT,
+    }
+
+
+def preview_volunteer_payload(record_id: str, redcap: RedcapClient) -> Dict[str, Any]:
+    """Monta o corpo do POST /voluntarios a partir do REDCap, sem chamar o PoloTrial."""
+    payload = redcap.export_record_eav(record_id, config.V1_EVENT_NAME)
+    visit_date = first_filled(payload, config.VISIT_DATE_FIELDS_MEDICO)
+    inclusion_date = to_iso_date(payload.get(config.DT_INCLUSAO)) or to_iso_date(visit_date) or ""
+    return build_volunteer_payload(record_id, payload, inclusion_date)
 
 
 def _update_volunteer(existing: Dict[str, Any], wanted: Dict[str, Any], polotrial: PoloTrialClient) -> None:

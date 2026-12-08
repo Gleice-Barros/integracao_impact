@@ -168,6 +168,25 @@ def test_inclusion_date_follows_v1_date():
     assert len(polo.calls) == n
 
 
+def test_inclusion_date_comes_from_demographics():
+    polo = FakePolotrial()
+    payload = {**V1_PAYLOAD, "dados_pessoais_0": "2026-11-19"}
+    run(FakeRedcap({(REC, config.V1_EVENT_NAME): payload}), polo, config.V1_EVENT_NAME, "demografia")
+    part = next(iter(polo.participants.values()))
+    assert part["data_inclusao"] == "2026-11-19"
+    assert polo.find_volunteer_by_name(REC)["data_inclusao"] == "2026-11-19"
+    assert polo.visit_by_name(config.V1_POLOTRIAL_EVENT_NAME)["data_realizada"] == "2026-11-21"
+
+
+def test_demographics_alone_creates_participant_without_marking_v1():
+    polo = FakePolotrial()
+    payload = {k: v for k, v in V1_PAYLOAD.items() if not k.startswith("mod_medico")}
+    payload["dados_pessoais_0"] = "2026-11-19"
+    run(FakeRedcap({(REC, config.V1_EVENT_NAME): payload}), polo, config.V1_EVENT_NAME, "demografia")
+    assert len(polo.participants) == 1
+    assert polo.visit_by_name(config.V1_POLOTRIAL_EVENT_NAME)["data_realizada"] is None
+
+
 def test_second_executor_is_never_added(caplog):
     polo, redcap = _with_v1({})
     polo.people["Dra. Beltrana"] = 88
