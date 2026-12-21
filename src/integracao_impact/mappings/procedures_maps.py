@@ -214,14 +214,14 @@ PROCEDURES_MAP: List[Dict[str, Any]] = [
         "co_procedimento": "129",
         "redcap_check_field": "coodenacao_labexames_1a", # Campo da V1
         "redcap_positive_value": "Coletado",
-        "redcap_date_field": "coodenacao_labexames_dt_1"
+        "redcap_date_field": "coodenacao_labexames_dt_11"  # codebook 21/12: dt_1 removido
     },
     {
         "procedure_name": r"Testosterona\s+Total\s*-\s*LC-MS/MS",
         "co_procedimento": "129",
-        "redcap_check_field": "coodenacao_labexames_1b", # Campo da V2, V3 e V4
+        "redcap_check_field": "coodenacao_labexames_1b", # V2/V3/V4 e PK (só aparece se coleta de PK = Sim)
         "redcap_positive_value": "Coletado",
-        "redcap_date_field": "coodenacao_labexames_dt_1"
+        "redcap_date_field": "coodenacao_labexames_1a_60"  # codebook 21/12: dt_1 removido
     },
     {
         "procedure_name": r"Estradiol\s+Total",

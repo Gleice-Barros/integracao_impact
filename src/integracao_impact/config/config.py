@@ -18,11 +18,11 @@ V4_EVENT_NAME = "visita_4_arm_1"            # 675
 PK_W1_EVENT_NAME = "pk_1_semana_arm_1"      # 678
 PK_W2_EVENT_NAME = "pk_2_semanas_arm_1"     # 679
 PK_W3_EVENT_NAME = "pk_3_semanas_arm_1"     # 692
-PK_W4_EVENT_NAME = "pk_4_semanas_arm_1"     # 680
-PK_W8_EVENT_NAME = "pk_8_semanas_arm_1"     # 681
+PK_W4_EVENT_NAME = "pk_e_perfil_hormon_arm_1"    # 680 - "PK e Perfil hormonal 4 semanas"
+PK_W8_EVENT_NAME = "pk_e_perfil_hormon_arm_1b"   # 681 - "PK e Perfil hormonal 8 semanas"
 # PK_W12_EVENT_NAME = "pk_12_semanas_arm_1"   # 682 - sem instrumentos (coleta 12 sem. = V3)
-PK_W16_EVENT_NAME = "pk_16_semanas_arm_1"   # 683
-PK_W20_EVENT_NAME = "pk_20_semanas_arm_1"   # 684
+PK_W16_EVENT_NAME = "pk_e_perfil_hormon_arm_1c"  # 683 - "PK e Perfil hormona 16 semanas"
+PK_W20_EVENT_NAME = "pk_e_perfil_hormon_arm_1d"  # 684 - "PK e Perfil hormona 20 semanas"
 # PK_W24_EVENT_NAME = "pk_24_semanas_arm_1"   # 685 - sem instrumentos (coleta 24 sem. = V4)
 NP_EVENT_NAME = "eventos_nao_progra_arm_1"  # 686
 CT_EVENT_NAME = "contato_telefonico_arm_1"  # contato telefônico (evento próprio, repetível)

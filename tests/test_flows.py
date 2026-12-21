@@ -133,16 +133,16 @@ def test_v1_waits_for_demographics(field):
     assert len(polo.volunteers) == 1 and len(polo.participants) == 1
 
 
-@pytest.mark.parametrize("event,field", [
-    (config.V1_EVENT_NAME, "coodenacao_labexames_1a"),
-    (config.V2_EVENT_NAME, "coodenacao_labexames_1b"),
-    (config.V3_EVENT_NAME, "coodenacao_labexames_1b"),
+@pytest.mark.parametrize("event,field,date_field", [
+    (config.V1_EVENT_NAME, "coodenacao_labexames_1a", "coodenacao_labexames_dt_11"),
+    (config.V2_EVENT_NAME, "coodenacao_labexames_1b", "coodenacao_labexames_1a_60"),
+    (config.V3_EVENT_NAME, "coodenacao_labexames_1b", "coodenacao_labexames_1a_60"),
 ])
 @pytest.mark.parametrize("answer,expected", [("Coletado", "2026-12-05"), ("Não coletado", None)])
-def test_testosterone_is_read_in_every_visit(event, field, answer, expected):
+def test_testosterone_is_read_in_every_visit(event, field, date_field, answer, expected):
     name = "Testosterona Total - LC-MS/MS"
     polo = FakePolotrial(procedures=[name])
-    lab = {field: answer, "coodenacao_labexames_dt_1": "2026-12-05", "mod_medico_dt_visita": "2026-12-05"}
+    lab = {field: answer, date_field: "2026-12-05", "mod_medico_dt_visita": "2026-12-05"}
     data = {(REC, config.V1_EVENT_NAME): V1_PAYLOAD}
     data[(REC, event)] = {**data.get((REC, event), {}), **lab}
     redcap = FakeRedcap(data)
